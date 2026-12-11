@@ -1,0 +1,10 @@
+<aside class="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-slate-200 bg-white p-5 lg:block">
+  <a href="{% url 'dashboard' %}" class="flex items-center gap-3 px-2 text-lg font-bold"><span class="grid h-9 w-9 place-items-center rounded-xl bg-indigo-600 text-white">E</span>EventSlot</a>
+  <nav class="mt-8 space-y-1">
+    <a href="{% url 'dashboard' %}" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-slate-100"><i data-lucide="layout-dashboard" class="h-4 w-4"></i>Dashboard</a>
+    <a href="{% url 'event_list' %}" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-slate-100"><i data-lucide="calendar-days" class="h-4 w-4"></i>My Events</a>
+    <a href="{% url 'event_create' %}" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-slate-100"><i data-lucide="plus-circle" class="h-4 w-4"></i>Create Event</a>
+    <a href="{% url 'participants' %}" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-slate-100"><i data-lucide="users" class="h-4 w-4"></i>Participants</a>
+  </nav>
+  <a href="{% url 'accounts_logout' %}" class="absolute bottom-5 left-5 right-5 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100"><i data-lucide="log-out" class="h-4 w-4"></i>Logout</a>
+</aside>

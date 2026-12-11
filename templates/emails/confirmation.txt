@@ -1,0 +1,13 @@
+Hello {{ participant_name }},
+
+Your registration has been successfully confirmed.
+
+Event: {{ event.title }}
+Date: {{ event.event_date }}
+Venue: {{ event.venue }}
+Your Reserved Number: {{ number }}
+Registration Reference: {{ reference }}
+
+Thank you for registering. We look forward to seeing you!
+
+{{ organizer_name }}
