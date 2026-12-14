@@ -50,6 +50,14 @@ python manage.py runserver
 - Organizer login: `http://127.0.0.1:8000/login/`
 - Participant pass lookup: `http://127.0.0.1:8000/lookup/`
 - Health check: `http://127.0.0.1:8000/health/`
+- XML Sitemap: `http://127.0.0.1:8000/sitemap.xml`
+- Robots policy: `http://127.0.0.1:8000/robots.txt`
+
+### Generate a Static Sitemap File (Optional)
+
+```bash
+python manage.py generate_sitemap --base-url https://your-domain.com --output sitemap.xml
+```
 
 ## Production Deployment
 

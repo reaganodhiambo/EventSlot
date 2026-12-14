@@ -1,5 +1,15 @@
 {% extends "base.html" %}
 {% block title %}Find Registration Pass - EventSlot{% endblock %}
+{% block meta_description %}<meta name="description" content="Look up your EventSlot registration pass using your reference code and email address.">{% endblock %}
+{% block meta_robots %}<meta name="robots" content="index, follow">{% endblock %}
+{% block canonical %}{% if canonical_url %}<link rel="canonical" href="{{ canonical_url }}">{% endif %}{% endblock %}
+{% block open_graph %}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EventSlot">
+<meta property="og:title" content="Find Registration Pass - EventSlot">
+<meta property="og:description" content="Look up your EventSlot registration pass using your reference code and email address.">
+{% if canonical_url %}<meta property="og:url" content="{{ canonical_url }}">{% endif %}
+{% endblock %}
 {% block body %}
 <main class="grid min-h-screen place-items-center bg-slate-50 p-5">
   <section class="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-200/50">

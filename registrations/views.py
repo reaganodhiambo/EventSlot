@@ -1,5 +1,6 @@
 import csv
 import io
+import json
 import logging
 from datetime import timedelta, timezone as dt_timezone
 
@@ -49,6 +50,47 @@ def public_event(request, token):
         registration_status=Registration.Status.CONFIRMED
     ).count()
 
+    canonical_url = request.build_absolute_uri(event.get_absolute_url())
+    seo_description = (
+        event.description.strip()
+        if event.description and event.description.strip()
+        else f'Reserve your slot for {event.title} at {event.venue} on {timezone.localtime(event.event_date).strftime("%b %d, %Y")}.'
+    )[:160]
+    structured_data = {
+        '@context': 'https://schema.org',
+        '@type': 'Event',
+        'name': event.title,
+        'description': seo_description,
+        'startDate': event.event_date.isoformat(),
+        'eventStatus': 'https://schema.org/EventScheduled',
+        'eventAttendanceMode': 'https://schema.org/OfflineEventAttendanceMode',
+        'location': {
+            '@type': 'Place',
+            'name': event.venue,
+        },
+        'organizer': {
+            '@type': 'Organization',
+            'name': event.organizer.get_full_name() or event.organizer.username,
+        },
+        'offers': {
+            '@type': 'Offer',
+            'url': canonical_url,
+            'availability': (
+                'https://schema.org/InStock'
+                if event.is_registration_open and available_slots > 0
+                else 'https://schema.org/SoldOut'
+            ),
+            'price': '0',
+            'priceCurrency': 'USD',
+        },
+    }
+    structured_data_json = (
+        json.dumps(structured_data, ensure_ascii=False)
+        .replace('<', '\\u003c')
+        .replace('>', '\\u003e')
+        .replace('&', '\\u0026')
+    )
+
     return render(request, 'events/public_event.html', {
         'event': event,
         'slots': slots,
@@ -57,6 +99,9 @@ def public_event(request, token):
         'registration_state': event.registration_state,
         'is_registration_open': event.is_registration_open,
         'is_owner_preview': is_owner and event.status == Event.Status.DRAFT,
+        'canonical_url': canonical_url,
+        'seo_description': seo_description,
+        'structured_data_json': structured_data_json,
     })
 
 
@@ -137,10 +182,12 @@ def confirmation(request, reference):
     qr.save(qr_buffer, kind='svg', xmldecl=False, scale=4, border=1, dark='#1e1b4b', light='#ffffff')
     qr_svg = qr_buffer.getvalue().decode('utf-8')
 
-    return render(request, 'registrations/confirmation.html', {
+    response = render(request, 'registrations/confirmation.html', {
         'registration': registration,
         'qr_svg': qr_svg,
     })
+    response['X-Robots-Tag'] = 'noindex, nofollow'
+    return response
 
 
 @require_GET
@@ -196,7 +243,10 @@ def lookup_registration(request):
                 return redirect('registration_confirmation', reference=registration.registration_reference)
             form.add_error(None, 'No registration matched that reference and email address.')
 
-    return render(request, 'registrations/lookup.html', {'form': form})
+    return render(request, 'registrations/lookup.html', {
+        'form': form,
+        'canonical_url': request.build_absolute_uri(reverse('lookup_registration')),
+    })
 
 
 @login_required

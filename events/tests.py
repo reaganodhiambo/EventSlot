@@ -1,8 +1,12 @@
 from datetime import timedelta
+import io
+import json
+import re
 
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
+from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -166,3 +170,91 @@ class EventSlotWorkflowTests(TestCase):
         del_empty = self.client.post(reverse('event_delete', args=[empty_event.id]))
         self.assertRedirects(del_empty, reverse('event_list'))
         self.assertFalse(Event.objects.filter(id=empty_event.id).exists())
+
+    def test_sitemap_robots_and_seo_metadata(self):
+        now = timezone.now()
+        draft_event = Event.objects.create(
+            organizer=self.user,
+            title='Hidden Draft Event',
+            event_date=now + timedelta(days=10),
+            venue='Secret Room',
+            total_slots=2,
+            starting_number=1,
+            ending_number=2,
+            registration_opening=now,
+            registration_deadline=now + timedelta(days=2),
+            status=Event.Status.DRAFT,
+        )
+        closed_event = Event.objects.create(
+            organizer=self.user,
+            title='Past Closed Event',
+            event_date=now - timedelta(days=2),
+            venue='Old Hall',
+            total_slots=2,
+            starting_number=1,
+            ending_number=2,
+            registration_opening=now - timedelta(days=10),
+            registration_deadline=now - timedelta(days=3),
+            status=Event.Status.CLOSED,
+        )
+
+        # Sitemap XML includes open & closed events + lookup, excludes draft
+        sitemap_resp = self.client.get(reverse('django.contrib.sitemaps.views.sitemap'))
+        self.assertEqual(sitemap_resp.status_code, 200)
+        self.assertIn('xml', sitemap_resp['Content-Type'])
+        xml_body = sitemap_resp.content.decode('utf-8')
+        self.assertIn(self.event.public_token, xml_body)
+        self.assertIn(closed_event.public_token, xml_body)
+        self.assertNotIn(draft_event.public_token, xml_body)
+        self.assertIn('/lookup/', xml_body)
+        self.assertIn('<priority>0.9</priority>', xml_body)
+        self.assertIn('<changefreq>hourly</changefreq>', xml_body)
+
+        # robots.txt points to sitemap and blocks private paths
+        robots_resp = self.client.get(reverse('robots_txt'))
+        self.assertEqual(robots_resp.status_code, 200)
+        self.assertIn('text/plain', robots_resp['Content-Type'])
+        robots_body = robots_resp.content.decode('utf-8')
+        self.assertIn('Sitemap:', robots_body)
+        self.assertIn('/sitemap.xml', robots_body)
+        self.assertIn('Disallow: /confirmation/', robots_body)
+        self.assertIn('Disallow: /admin/', robots_body)
+
+        # Public event page contains canonical, OG, indexable robots, and valid JSON-LD
+        pub_resp = self.client.get(reverse('public_event', args=[self.event.public_token]))
+        self.assertEqual(pub_resp.status_code, 200)
+        html = pub_resp.content.decode('utf-8')
+        self.assertIn('<meta name="robots" content="index, follow">', html)
+        self.assertIn('<link rel="canonical"', html)
+        self.assertIn('property="og:title"', html)
+        ld_match = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.DOTALL)
+        self.assertIsNotNone(ld_match)
+        ld_data = json.loads(ld_match.group(1))
+        self.assertEqual(ld_data['@type'], 'Event')
+        self.assertEqual(ld_data['name'], 'Community Event')
+        self.assertEqual(ld_data['offers']['availability'], 'https://schema.org/InStock')
+
+        # Draft preview is noindex and has no JSON-LD
+        self.client.force_login(self.user)
+        draft_resp = self.client.get(reverse('public_event', args=[draft_event.public_token]))
+        self.assertEqual(draft_resp.status_code, 200)
+        self.assertContains(draft_resp, '<meta name="robots" content="noindex, nofollow">')
+        self.assertNotContains(draft_resp, 'application/ld+json')
+
+        # Confirmation pass sends X-Robots-Tag: noindex, nofollow
+        reg_resp = self.client.post(reverse('register_slot', args=[self.event.public_token]), {
+            'full_name': 'SEO Tester',
+            'phone_number': '123',
+            'email': 'seo@example.com',
+            'slot_number': '1',
+        })
+        ref = reg_resp.json()['reference']
+        conf_resp = self.client.get(reverse('registration_confirmation', args=[ref]))
+        self.assertEqual(conf_resp['X-Robots-Tag'], 'noindex, nofollow')
+
+        # Management command generates static sitemap XML cleanly
+        out = io.StringIO()
+        call_command('generate_sitemap', base_url='https://events.example.com', output='-', stdout=out)
+        generated_xml = out.getvalue()
+        self.assertIn('https://events.example.com/events/', generated_xml)
+        self.assertNotIn(draft_event.public_token, generated_xml)

@@ -4,6 +4,7 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models, transaction
+from django.urls import reverse
 from django.utils import timezone
 
 
@@ -109,6 +110,9 @@ class Event(models.Model):
     def generate_slots(self):
         """Backward-compatible wrapper around sync_slots()."""
         self.sync_slots()
+
+    def get_absolute_url(self):
+        return reverse('public_event', args=[self.public_token])
 
     def __str__(self):
         return self.title

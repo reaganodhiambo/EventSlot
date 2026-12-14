@@ -1,6 +1,24 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}{{ event.title }} - Reserve Your Spot{% endblock %}
+{% block meta_description %}<meta name="description" content="{{ seo_description }}">{% endblock %}
+{% block meta_robots %}<meta name="robots" content="{% if event.status == 'draft' %}noindex, nofollow{% else %}index, follow{% endif %}">{% endblock %}
+{% block canonical %}<link rel="canonical" href="{{ canonical_url }}">{% endblock %}
+{% block open_graph %}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EventSlot">
+<meta property="og:title" content="{{ event.title }} - Reserve Your Spot">
+<meta property="og:description" content="{{ seo_description }}">
+<meta property="og:url" content="{{ canonical_url }}">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="{{ event.title }} - Reserve Your Spot">
+<meta name="twitter:description" content="{{ seo_description }}">
+{% endblock %}
+{% block structured_data %}
+{% if event.status != 'draft' %}
+<script type="application/ld+json">{{ structured_data_json|safe }}</script>
+{% endif %}
+{% endblock %}
 {% block body %}
 <main id="publicEventApp"
       data-token="{{ event.public_token }}"
