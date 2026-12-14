@@ -137,7 +137,7 @@ def _parse_database_url(url, conn_max_age, ssl_require):
         ) from err
 
 
-DATABASE_URL = os.getenv(DATABASE_URL, '').strip()
+DATABASE_URL = os.getenv('DATABASE_URL', '').strip()
 DB_CONN_MAX_AGE = _env_int('DB_CONN_MAX_AGE', 60)
 DB_SSL_REQUIRE = _env_bool('DB_SSL_REQUIRE', False)
 
