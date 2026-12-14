@@ -46,6 +46,12 @@ class Event(models.Model):
     class Meta:
         ordering = ['-created_at']
         indexes = [models.Index(fields=['status', 'public_token'])]
+        constraints = [
+            models.UniqueConstraint(
+                fields=['title', 'event_date', 'venue'],
+                name='unique_event_title_date_venue',
+            ),
+        ]
 
     def save(self, *args, **kwargs):
         if not self.public_token:

@@ -8,9 +8,35 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from eventslot.security import get_client_ip, get_safe_redirect_url, is_rate_limited
-from .forms import AccountProfileForm, StyledAuthenticationForm, StyledPasswordChangeForm
+from .forms import (
+    AccountProfileForm,
+    OrganizerSignUpForm,
+    StyledAuthenticationForm,
+    StyledPasswordChangeForm,
+)
 
 logger = logging.getLogger(__name__)
+
+
+def signup_view(request):
+    if request.user.is_authenticated:
+        return redirect('dashboard')
+
+    form = OrganizerSignUpForm(request.POST or None)
+    if request.method == 'POST':
+        client_ip = get_client_ip(request)
+        if is_rate_limited(f'signup:{client_ip}', limit=10, window_seconds=300):
+            logger.warning('Rate-limited organizer sign-up attempt from ip=%s', client_ip)
+            form.add_error(None, 'Too many sign-up attempts. Please wait 5 minutes and try again.')
+            return render(request, 'accounts/signup.html', {'form': form}, status=429)
+
+        if form.is_valid():
+            user = form.save()
+            login(request, user)
+            logger.info('Organizer account created: user=%s', user.username)
+            return redirect('dashboard')
+
+    return render(request, 'accounts/signup.html', {'form': form})
 
 
 def login_view(request):

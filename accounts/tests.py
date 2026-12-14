@@ -49,6 +49,22 @@ class AccountsAndHealthTests(TestCase):
         )
         self.assertRedirects(response, reverse('dashboard'))
 
+    def test_organizer_can_sign_up_and_is_logged_in(self):
+        response = self.client.get(reverse('accounts_signup'))
+        self.assertEqual(response.status_code, 200)
+
+        response = self.client.post(reverse('accounts_signup'), {
+            'username': 'new-organizer',
+            'first_name': 'New',
+            'last_name': 'Organizer',
+            'email': 'new-organizer@example.com',
+            'password1': 'StrongPass789!',
+            'password2': 'StrongPass789!',
+        })
+        self.assertRedirects(response, reverse('dashboard'))
+        self.assertTrue(User.objects.filter(username='new-organizer').exists())
+        self.assertEqual(response.wsgi_request.user.username, 'new-organizer')
+
     def test_login_rate_limiting(self):
         for _ in range(10):
             resp = self.client.post(reverse('accounts_login'), {'username': 'organizer', 'password': 'wrong'})

@@ -118,6 +118,31 @@ class EventSlotWorkflowTests(TestCase):
         self.assertRedirects(edit_resp, reverse('event_detail', args=[self.event.id]))
         self.assertEqual(list(self.event.slots.values_list('number', flat=True)), [10, 11, 12])
 
+    def test_event_with_same_title_date_and_venue_is_rejected(self):
+        self.event.event_date = self.event.event_date.replace(microsecond=0)
+        self.event.save(update_fields=['event_date'])
+        self.client.force_login(self.user)
+        response = self.client.post(reverse('event_create'), {
+            'title': self.event.title,
+            'description': '',
+            'event_date': self.event.event_date.strftime('%Y-%m-%dT%H:%M:%S'),
+            'venue': self.event.venue,
+            'total_slots': 1,
+            'starting_number': 1,
+            'ending_number': 1,
+            'allocation_mode': Event.AllocationMode.BOTH,
+            'registration_opening': (timezone.now() - timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M'),
+            'registration_deadline': (timezone.now() + timedelta(days=1)).strftime('%Y-%m-%dT%H:%M'),
+            'status': Event.Status.DRAFT,
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'already exists.')
+        self.assertEqual(Event.objects.filter(
+            title=self.event.title,
+            event_date=self.event.event_date,
+            venue=self.event.venue,
+        ).count(), 1)
+
     def test_event_permissions_status_delete_walkin_and_qr(self):
         self.client.force_login(self.other_user)
         self.assertEqual(self.client.get(reverse('event_detail', args=[self.event.id])).status_code, 404)

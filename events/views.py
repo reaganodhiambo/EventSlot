@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Count, F, Q, Sum
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -94,8 +94,14 @@ def event_create(request):
         with transaction.atomic():
             event = form.save(commit=False)
             event.organizer = request.user
-            event.save()
-            event.sync_slots()
+            try:
+                with transaction.atomic():
+                    event.save()
+            except IntegrityError:
+                form.add_error(None, 'An event with this name, date, and venue already exists.')
+                return render(request, 'admin/event_form.html', {'form': form, 'mode': 'Create'})
+            else:
+                event.sync_slots()
         messages.success(request, f'Event "{event.title}" created with {event.total_slots} slots.')
         return redirect('event_detail', event_id=event.id)
     return render(request, 'admin/event_form.html', {'form': form, 'mode': 'Create'})
@@ -175,10 +181,16 @@ def event_edit(request, event_id):
         else:
             try:
                 with transaction.atomic():
-                    updated = form.save()
-                    updated.sync_slots()
-                messages.success(request, f'Event "{updated.title}" updated.')
-                return redirect('event_detail', event_id=event.id)
+                    updated = form.save(commit=False)
+                    try:
+                        with transaction.atomic():
+                            updated.save()
+                    except IntegrityError:
+                        form.add_error(None, 'An event with this name, date, and venue already exists.')
+                    else:
+                        updated.sync_slots()
+                        messages.success(request, f'Event "{updated.title}" updated.')
+                        return redirect('event_detail', event_id=event.id)
             except ValidationError as exc:
                 form.add_error(None, exc.message)
     return render(request, 'admin/event_form.html', {'form': form, 'mode': 'Edit', 'event': event})
