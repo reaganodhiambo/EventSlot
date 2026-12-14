@@ -5,3 +5,4 @@ psycopg2-binary>=2.9.3,<3.0
 dj-database-url>=1.0,<2.3
 python-dotenv>=1.0
 segno>=1.6
+Pillow>=9.0,<13.0

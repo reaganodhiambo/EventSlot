@@ -37,7 +37,7 @@ class EventForm(forms.ModelForm):
     class Meta:
         model = Event
         fields = [
-            'title', 'description', 'event_date', 'venue', 'total_slots',
+            'title', 'description', 'poster', 'event_date', 'venue', 'total_slots',
             'starting_number', 'ending_number', 'allocation_mode',
             'registration_opening', 'registration_deadline', 'status',
             'allow_multiple_per_email',
@@ -45,6 +45,7 @@ class EventForm(forms.ModelForm):
         widgets = {
             'title': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'e.g. Annual Tech Summit 2026'}),
             'description': forms.Textarea(attrs={'class': 'form-input', 'rows': 4, 'placeholder': 'Share event details, check-in instructions, or slot rules...'}),
+            'poster': forms.FileInput(attrs={'class': 'form-input', 'accept': 'image/*'}),
             'venue': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'e.g. Main Auditorium or Online'}),
             'total_slots': forms.NumberInput(attrs={'class': 'form-input', 'min': 1, 'max': MAX_EVENT_SLOTS}),
             'starting_number': forms.NumberInput(attrs={'class': 'form-input', 'min': 1}),
@@ -52,6 +53,9 @@ class EventForm(forms.ModelForm):
             'allocation_mode': forms.Select(attrs={'class': 'form-input'}),
             'status': forms.Select(attrs={'class': 'form-input'}),
             'allow_multiple_per_email': forms.CheckboxInput(attrs={'class': 'h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500'}),
+        }
+        help_texts = {
+            'poster': 'Optional. Upload an image to display on the public event page.',
         }
 
     def clean(self):

@@ -55,6 +55,9 @@
         <div class="p-6 md:p-10">
           <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">Event registration</p>
           <h1 class="mt-3 text-3xl font-extrabold tracking-tight md:text-5xl">{{ event.title }}</h1>
+          {% if event.poster %}
+          <img src="{% url 'event_poster' event.public_token %}" alt="{{ event.title }} poster" class="mt-6 max-h-96 w-full rounded-2xl object-cover">
+          {% endif %}
           <p class="mt-5 max-w-2xl text-slate-600 leading-relaxed">{{ event.description|default:"Join this event and reserve your preferred number."|linebreaksbr }}</p>
 
           <div class="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-slate-700">

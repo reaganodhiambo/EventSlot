@@ -6,10 +6,12 @@ import re
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
+from PIL import Image
 
 from registrations.models import CancellationAudit, Registration
 from .forms import EventForm
@@ -142,6 +144,42 @@ class EventSlotWorkflowTests(TestCase):
             event_date=self.event.event_date,
             venue=self.event.venue,
         ).count(), 1)
+
+    def test_event_poster_upload_is_available_on_public_page(self):
+        image_buffer = io.BytesIO()
+        Image.new('RGB', (1, 1), color='blue').save(image_buffer, format='PNG')
+        image_buffer.seek(0)
+        poster = SimpleUploadedFile('poster.png', image_buffer.read(), content_type='image/png')
+
+        self.client.force_login(self.user)
+        now = timezone.now()
+        response = self.client.post(reverse('event_create'), {
+            'title': 'Poster Event',
+            'description': 'An event with a poster.',
+            'poster': poster,
+            'event_date': (now + timedelta(days=5)).strftime('%Y-%m-%dT%H:%M'),
+            'venue': 'Poster Hall',
+            'total_slots': 1,
+            'starting_number': 1,
+            'ending_number': 1,
+            'allocation_mode': Event.AllocationMode.BOTH,
+            'registration_opening': (now - timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M'),
+            'registration_deadline': (now + timedelta(days=1)).strftime('%Y-%m-%dT%H:%M'),
+            'status': Event.Status.OPEN,
+        })
+
+        event = Event.objects.get(title='Poster Event')
+        self.addCleanup(event.poster.delete, save=False)
+        self.assertRedirects(response, reverse('event_detail', args=[event.id]))
+
+        public_response = self.client.get(reverse('public_event', args=[event.public_token]))
+        poster_url = reverse('event_poster', args=[event.public_token])
+        self.assertContains(public_response, poster_url)
+        image_response = self.client.get(poster_url)
+        self.addCleanup(image_response.close)
+        self.assertEqual(image_response.status_code, 200)
+        self.assertEqual(image_response['Content-Type'], 'image/png')
+        self.assertTrue(b''.join(image_response.streaming_content))
 
     def test_event_permissions_status_delete_walkin_and_qr(self):
         self.client.force_login(self.other_user)

@@ -9,7 +9,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import models
-from django.http import Http404, HttpResponse, JsonResponse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -103,6 +103,17 @@ def public_event(request, token):
         'seo_description': seo_description,
         'structured_data_json': structured_data_json,
     })
+
+
+@require_GET
+def event_poster(request, token):
+    event = get_object_or_404(Event, public_token=token)
+    is_owner = request.user.is_authenticated and request.user == event.organizer
+    if event.status == Event.Status.DRAFT and not is_owner:
+        raise Http404('Event not found')
+    if not event.poster:
+        raise Http404('Event poster not found')
+    return FileResponse(event.poster.open('rb'))
 
 
 @require_GET

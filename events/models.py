@@ -26,6 +26,7 @@ class Event(models.Model):
     organizer = models.ForeignKey(User, on_delete=models.PROTECT, related_name='events')
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
+    poster = models.ImageField(upload_to='event_posters/', blank=True)
     event_date = models.DateTimeField()
     venue = models.CharField(max_length=250)
     total_slots = models.PositiveIntegerField(validators=[MinValueValidator(1)])

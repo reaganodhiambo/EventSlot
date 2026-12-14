@@ -89,7 +89,7 @@ def event_list(request):
 
 @login_required
 def event_create(request):
-    form = EventForm(request.POST or None)
+    form = EventForm(request.POST or None, request.FILES or None)
     if request.method == 'POST' and form.is_valid():
         with transaction.atomic():
             event = form.save(commit=False)
@@ -167,7 +167,7 @@ def event_detail(request, event_id):
 def event_edit(request, event_id):
     event = get_object_or_404(Event, id=event_id, organizer=request.user)
     original_range = (event.starting_number, event.ending_number, event.total_slots)
-    form = EventForm(request.POST or None, instance=event)
+    form = EventForm(request.POST or None, request.FILES or None, instance=event)
     if request.method == 'POST' and form.is_valid():
         cleaned = form.cleaned_data
         range_changed = (
