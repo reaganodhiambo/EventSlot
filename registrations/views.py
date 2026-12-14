@@ -26,6 +26,10 @@ from .services import ReservationError, cancel_registration_service, reserve_slo
 logger = logging.getLogger(__name__)
 
 
+def contact_page(request):
+    return render(request, 'contact.html')
+
+
 def _escape_ics_text(value):
     text = str(value or '')
     return (

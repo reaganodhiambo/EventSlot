@@ -21,6 +21,12 @@
 </head>
 <body class="bg-slate-50 text-slate-900 antialiased">
   {% block body %}{% endblock %}
+  <footer class="border-t border-slate-200 bg-white">
+    <div class="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-5 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+      <a href="{% url 'contact_page' %}" class="font-medium hover:text-indigo-600">Contact</a>
+      <p>Developed by <a href="https://syntaxhublabs.com" target="_blank" rel="noopener noreferrer" class="font-semibold text-slate-700 hover:text-indigo-600">syntaxhublabs.com</a></p>
+    </div>
+  </footer>
   <script>
     if (window.lucide) {
       window.lucide.createIcons();
