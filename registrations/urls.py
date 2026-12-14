@@ -2,9 +2,11 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
+    path('lookup/', views.lookup_registration, name='lookup_registration'),
     path('events/<str:token>/', views.public_event, name='public_event'),
     path('events/<str:token>/availability/', views.availability, name='slot_availability'),
     path('events/<str:token>/register/', views.register, name='register_slot'),
+    path('events/<str:token>/calendar.ics', views.event_ics, name='event_ics'),
     path('confirmation/<str:reference>/', views.confirmation, name='registration_confirmation'),
     path('participants/', views.participants, name='participants'),
     path('participants/export/', views.export_csv, name='participants_export'),

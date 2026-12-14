@@ -1,0 +1,10 @@
+Hello {{ participant_name }},
+
+Your registration for {{ event.title }} (Slot #{{ number }}) has been cancelled and your slot has been released.
+
+Registration Reference: {{ reference }}
+{% if reason %}Reason: {{ reason }}
+{% endif %}
+If you believe this was in error, please contact the event organizer.
+
+{{ organizer_name }}

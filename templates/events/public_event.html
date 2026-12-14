@@ -1,36 +1,181 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}{{ event.title }} - Reserve Your Spot{% endblock %}
 {% block body %}
-<main class="min-h-screen bg-slate-50">
-  <header class="border-b border-slate-200 bg-white"><div class="mx-auto flex max-w-6xl items-center justify-between px-5 py-4"><div class="flex items-center gap-2 font-bold"><span class="grid h-9 w-9 place-items-center rounded-xl bg-indigo-600 text-white">E</span>EventSlot</div><span class="rounded-full px-3 py-1 text-xs font-semibold {% if event.status == 'open' %}bg-emerald-50 text-emerald-700{% else %}bg-slate-100 text-slate-600{% endif %}">{{ event.status|title }}</span></div></header>
+<main id="publicEventApp"
+      data-token="{{ event.public_token }}"
+      data-register-url="{% url 'register_slot' event.public_token %}"
+      data-availability-url="{% url 'slot_availability' event.public_token %}"
+      data-is-open="{% if is_registration_open %}true{% else %}false{% endif %}"
+      class="min-h-screen bg-slate-50">
+
+  <header class="border-b border-slate-200 bg-white">
+    <div class="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
+      <div class="flex items-center gap-2.5 font-bold">
+        <span class="grid h-9 w-9 place-items-center rounded-xl bg-indigo-600 text-white">E</span>
+        EventSlot
+      </div>
+      <div class="flex items-center gap-3">
+        <a href="{% url 'lookup_registration' %}" class="text-xs font-semibold text-slate-600 hover:text-indigo-600 sm:text-sm">Find my pass</a>
+        <span id="eventStatusBadge" class="rounded-full px-3 py-1 text-xs font-semibold {% if is_registration_open %}bg-emerald-50 text-emerald-700{% else %}bg-slate-100 text-slate-600{% endif %}">
+          {{ event.get_status_display }}
+        </span>
+      </div>
+    </div>
+  </header>
+
   <div class="mx-auto max-w-6xl px-5 py-8 md:py-12">
+    {% if is_owner_preview %}
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3.5 text-sm text-amber-900">
+      <span><strong>Draft Preview:</strong> Only you can see this page right now. Publish the event to open it publicly.</span>
+      <a href="{% url 'event_detail' event.id %}" class="font-semibold text-amber-950 underline">Back to Manage Event</a>
+    </div>
+    {% endif %}
+
     <section class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-      <div class="grid lg:grid-cols-[1fr_340px]">
-        <div class="p-6 md:p-10"><p class="text-sm font-semibold uppercase tracking-wider text-indigo-600">Event registration</p><h1 class="mt-3 text-3xl font-bold md:text-5xl">{{ event.title }}</h1><p class="mt-5 max-w-2xl text-slate-600">{{ event.description|default:"Join this event and reserve your preferred number." }}</p><div class="mt-7 flex flex-wrap gap-5 text-sm"><span class="flex items-center gap-2"><i data-lucide="calendar" class="h-4 w-4 text-indigo-600"></i>{{ event.event_date|date:"l, M j, Y g:i A" }}</span><span class="flex items-center gap-2"><i data-lucide="map-pin" class="h-4 w-4 text-indigo-600"></i>{{ event.venue }}</span></div></div>
-        <div class="grid grid-cols-3 border-t border-slate-200 bg-slate-50 lg:border-l lg:border-t-0"><div class="p-5 text-center"><p id="availableCount" class="text-2xl font-bold text-emerald-600">{{ available_slots }}</p><p class="mt-1 text-xs text-slate-500">Available</p></div><div class="border-l border-slate-200 p-5 text-center"><p class="text-2xl font-bold">{{ event.total_slots }}</p><p class="mt-1 text-xs text-slate-500">Total</p></div><div class="border-l border-slate-200 p-5 text-center"><p class="text-2xl font-bold">{{ registered_count }}</p><p class="mt-1 text-xs text-slate-500">Registered</p></div></div>
+      <div class="grid lg:grid-cols-[1fr_360px]">
+        <div class="p-6 md:p-10">
+          <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">Event registration</p>
+          <h1 class="mt-3 text-3xl font-extrabold tracking-tight md:text-5xl">{{ event.title }}</h1>
+          <p class="mt-5 max-w-2xl text-slate-600 leading-relaxed">{{ event.description|default:"Join this event and reserve your preferred number."|linebreaksbr }}</p>
+
+          <div class="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-slate-700">
+            <span class="flex items-center gap-2">
+              <i data-lucide="calendar" class="h-4 w-4 text-indigo-600"></i>
+              {{ event.event_date|date:"l, M j, Y g:i A" }}
+            </span>
+            <span class="flex items-center gap-2">
+              <i data-lucide="map-pin" class="h-4 w-4 text-indigo-600"></i>
+              {{ event.venue }}
+            </span>
+            <a href="{% url 'event_ics' event.public_token %}" class="inline-flex items-center gap-1.5 font-semibold text-indigo-600 hover:underline">
+              <i data-lucide="calendar-plus" class="h-4 w-4"></i>Add to Calendar
+            </a>
+          </div>
+
+          <p class="mt-4 text-xs text-slate-500">
+            Registration window: {{ event.registration_opening|date:"M j, Y g:i A" }} — {{ event.registration_deadline|date:"M j, Y g:i A" }}
+          </p>
+        </div>
+
+        <div class="grid grid-cols-3 border-t border-slate-200 bg-slate-50/80 lg:border-l lg:border-t-0">
+          <div class="flex flex-col justify-center p-5 text-center">
+            <p id="availableCount" class="text-3xl font-extrabold text-emerald-600">{{ available_slots }}</p>
+            <p class="mt-1 text-xs font-medium text-slate-500">Available</p>
+          </div>
+          <div class="flex flex-col justify-center border-l border-slate-200 p-5 text-center">
+            <p class="text-3xl font-extrabold text-slate-900">{{ event.total_slots }}</p>
+            <p class="mt-1 text-xs font-medium text-slate-500">Total</p>
+          </div>
+          <div class="flex flex-col justify-center border-l border-slate-200 p-5 text-center">
+            <p id="registeredCount" class="text-3xl font-extrabold text-indigo-600">{{ registered_count }}</p>
+            <p class="mt-1 text-xs font-medium text-slate-500">Registered</p>
+          </div>
+        </div>
       </div>
     </section>
+
     <section class="mt-6 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm md:p-8">
-      <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><h2 class="text-2xl font-bold">Reserve Your Spot</h2><p class="mt-1 text-sm text-slate-500">Choose your preferred number or let us assign one for you.</p></div>{% if event.allocation_mode != 'manual' %}<button id="autoButton" class="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700">GET MY NUMBER</button>{% endif %}</div>
+      {% if not is_registration_open %}
+      <div class="mb-6 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+        {% if registration_state == 'upcoming' %}
+          <strong>Registration opens soon:</strong> Booking begins on {{ event.registration_opening|date:"M j, Y g:i A" }}.
+        {% elif registration_state == 'ended' %}
+          <strong>Registration window ended:</strong> The deadline passed on {{ event.registration_deadline|date:"M j, Y g:i A" }}.
+        {% elif registration_state == 'completed' %}
+          <strong>Event completed:</strong> This event has already taken place.
+        {% else %}
+          <strong>Registration closed:</strong> Reservations are not currently open for this event.
+        {% endif %}
+      </div>
+      {% endif %}
+
+      <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <h2 class="text-2xl font-bold tracking-tight">Reserve Your Spot</h2>
+          <p class="mt-1 text-sm text-slate-500">
+            {% if event.allocation_mode == 'manual' %}
+              Select your preferred available number below.
+            {% elif event.allocation_mode == 'automatic' %}
+              Click below to be automatically assigned the next available number.
+            {% else %}
+              Choose a preferred number or let us assign one automatically.
+            {% endif %}
+          </p>
+        </div>
+        {% if event.allocation_mode != 'manual' %}
+        <button type="button" id="autoButton" {% if not is_registration_open or available_slots == 0 %}disabled{% endif %} class="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50">
+          GET MY NUMBER
+        </button>
+        {% endif %}
+      </div>
+
       {% if event.allocation_mode != 'automatic' %}
-      <div id="slotGrid" class="mt-7 grid grid-cols-5 gap-2 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12">{% for slot in slots %}<button type="button" data-number="{{ slot.number }}" class="slot-card aspect-square rounded-xl border text-sm font-bold transition {% if slot.status == 'available' %}border-emerald-200 bg-emerald-50 text-emerald-700 hover:-translate-y-0.5 hover:border-emerald-400 hover:bg-emerald-100{% else %}cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400{% endif %}" {% if slot.status != 'available' %}disabled{% endif %}>{{ slot.number }}</button>{% endfor %}</div>
+      <div class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
+        <div class="flex items-center gap-2">
+          <button type="button" id="filterAllSlots" class="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white">All numbers</button>
+          <button type="button" id="filterAvailableSlots" class="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200">Available only</button>
+        </div>
+        <div class="flex items-center gap-4">
+          <input type="search" id="slotSearchInput" placeholder="Find number..." class="form-input !py-1.5 !text-xs w-36">
+          <div class="hidden items-center gap-3 text-xs text-slate-500 sm:flex">
+            <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded border border-emerald-300 bg-emerald-100"></span>Available</span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded border border-slate-300 bg-slate-100"></span>Taken</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="slotGrid" class="mt-5 grid grid-cols-5 gap-2 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12">
+        {% for slot in slots %}
+        <button type="button"
+                data-number="{{ slot.number }}"
+                data-status="{{ slot.status }}"
+                class="slot-card aspect-square rounded-xl border text-sm font-bold transition {% if slot.status == 'available' and is_registration_open %}border-emerald-200 bg-emerald-50 text-emerald-700 hover:-translate-y-0.5 hover:border-emerald-400 hover:bg-emerald-100{% else %}cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400{% endif %}"
+                {% if slot.status != 'available' or not is_registration_open %}disabled{% endif %}>
+          {{ slot.number }}
+        </button>
+        {% endfor %}
+      </div>
       {% endif %}
     </section>
   </div>
 </main>
-<div id="modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 p-4">
-  <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"><div class="flex items-start justify-between"><div><p class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Complete registration</p><h3 id="modalTitle" class="mt-1 text-2xl font-bold">Reserve number</h3></div><button id="closeModal" class="grid h-9 w-9 place-items-center rounded-lg hover:bg-slate-100">✕</button></div>
-  <form id="registrationForm" class="mt-6 space-y-4">{% csrf_token %}<input type="hidden" name="slot_number" id="slotNumber"><div><label class="mb-2 block text-sm font-semibold">Full name</label><input name="full_name" required class="form-input" autocomplete="name"></div><div><label class="mb-2 block text-sm font-semibold">Phone number</label><input name="phone_number" required class="form-input" autocomplete="tel"></div><div><label class="mb-2 block text-sm font-semibold">Email address</label><input name="email" type="email" required class="form-input" autocomplete="email"></div><div id="formError" class="hidden rounded-lg bg-red-50 p-3 text-sm text-red-700"></div><button id="submitButton" class="w-full rounded-xl bg-indigo-600 px-4 py-3 font-semibold text-white disabled:opacity-60">Complete Registration</button></form></div>
+
+<div id="modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 p-4" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+    <div class="flex items-start justify-between">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">Complete registration</p>
+        <h3 id="modalTitle" class="mt-1 text-2xl font-bold">Reserve number</h3>
+      </div>
+      <button type="button" id="closeModal" aria-label="Close modal" class="grid h-9 w-9 place-items-center rounded-lg text-slate-500 hover:bg-slate-100">✕</button>
+    </div>
+
+    <form id="registrationForm" class="mt-6 space-y-4">
+      {% csrf_token %}
+      <input type="hidden" name="slot_number" id="slotNumber">
+      <div>
+        <label class="mb-1.5 block text-sm font-semibold text-slate-700">Full name</label>
+        <input name="full_name" required class="form-input" autocomplete="name" placeholder="Jane Doe">
+      </div>
+      <div>
+        <label class="mb-1.5 block text-sm font-semibold text-slate-700">Phone number</label>
+        <input name="phone_number" required class="form-input" autocomplete="tel" placeholder="+1 555 010 9988">
+      </div>
+      <div>
+        <label class="mb-1.5 block text-sm font-semibold text-slate-700">Email address</label>
+        <input name="email" type="email" required class="form-input" autocomplete="email" placeholder="jane@example.com">
+      </div>
+      <div id="formError" class="hidden rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"></div>
+      <button type="submit" id="submitButton" class="w-full rounded-xl bg-indigo-600 px-4 py-3 font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60">
+        Complete Registration
+      </button>
+    </form>
+  </div>
 </div>
-<div id="toast" class="fixed bottom-5 left-1/2 z-[60] hidden -translate-x-1/2 rounded-xl bg-slate-900 px-4 py-3 text-sm text-white shadow-xl"></div>
-<script>
-const token='{{ event.public_token }}';
-const modal=document.getElementById('modal'),form=document.getElementById('registrationForm'),error=document.getElementById('formError'),submit=document.getElementById('submitButton');
-function openModal(number){modal.classList.remove('hidden');modal.classList.add('flex');document.getElementById('slotNumber').value=number||'';document.getElementById('modalTitle').textContent=number?'Reserve number #'+number:'Automatic assignment';error.classList.add('hidden')}
-document.querySelectorAll('.slot-card:not(:disabled)').forEach(card=>card.onclick=()=>openModal(card.dataset.number));
-const auto=document.getElementById('autoButton');if(auto)auto.onclick=()=>openModal('');
-document.getElementById('closeModal').onclick=()=>{modal.classList.add('hidden');modal.classList.remove('flex')};
-form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;submit.textContent='Reserving...';error.classList.add('hidden');const data=new FormData(form);try{const response=await fetch(`/events/${token}/register/`,{method:'POST',body:data,headers:{'X-CSRFToken':data.get('csrfmiddlewaretoken')}});const result=await response.json();if(!response.ok){error.textContent=result.message||Object.values(result.errors||{}).flat().map(v=>v.message).join(' ');error.classList.remove('hidden');submit.disabled=false;submit.textContent='Complete Registration';return}window.location.href=result.redirect_url}catch(ex){error.textContent='Something went wrong. Please try again.';error.classList.remove('hidden');submit.disabled=false;submit.textContent='Complete Registration'}};
-async function refresh(){try{const response=await fetch(`/events/${token}/availability/`);const data=await response.json();document.getElementById('availableCount').textContent=data.available;document.querySelectorAll('.slot-card').forEach(card=>{const slot=data.slots.find(s=>String(s.number)===(card.dataset.number));if(slot&&slot.status==='taken'){card.disabled=true;card.className='slot-card aspect-square cursor-not-allowed rounded-xl border border-slate-200 bg-slate-100 text-slate-400 text-sm font-bold';}else if(slot&&slot.status==='available'){card.disabled=false;card.className='slot-card aspect-square rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 text-sm font-bold transition hover:-translate-y-0.5 hover:border-emerald-400 hover:bg-emerald-100';card.onclick=()=>openModal(card.dataset.number)}})}catch(e){}}setInterval(refresh,5000);
-</script>
+
+<div id="toast" role="status" aria-live="polite" class="fixed bottom-5 left-1/2 z-[60] hidden -translate-x-1/2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-xl"></div>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'js/public_event.js' %}"></script>
 {% endblock %}

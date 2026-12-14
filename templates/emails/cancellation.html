@@ -1,0 +1,21 @@
+<!doctype html>
+<html>
+<body style="margin:0;background:#f1f5f9;font-family:Arial,sans-serif;color:#0f172a">
+  <div style="max-width:600px;margin:32px auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0">
+    <div style="background:#0f172a;padding:24px 32px;color:#ffffff">
+      <h1 style="margin:0;font-size:22px">EventSlot</h1>
+    </div>
+    <div style="padding:32px">
+      <h2 style="margin-top:0">Registration cancelled</h2>
+      <p>Hello {{ participant_name }},</p>
+      <p>Your registration for <strong>{{ event.title }}</strong> (Slot #{{ number }}) has been cancelled and your slot has been released.</p>
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin:20px 0">
+        <p style="margin:6px 0"><strong>Reference:</strong> {{ reference }}</p>
+        {% if reason %}<p style="margin:6px 0"><strong>Reason:</strong> {{ reason }}</p>{% endif %}
+      </div>
+      <p>If you believe this was in error, please contact the event organizer.</p>
+      <p style="color:#475569">{{ organizer_name }}</p>
+    </div>
+  </div>
+</body>
+</html>

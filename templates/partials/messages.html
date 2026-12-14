@@ -1,0 +1,17 @@
+{% if messages %}
+<div class="mb-5 space-y-2.5 no-print">
+  {% for message in messages %}
+  <div data-alert role="status" class="flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm font-medium
+    {% if 'emerald' in message.tags %}border-emerald-200 bg-emerald-50 text-emerald-800
+    {% elif 'red' in message.tags %}border-red-200 bg-red-50 text-red-800
+    {% elif 'amber' in message.tags %}border-amber-200 bg-amber-50 text-amber-800
+    {% elif 'indigo' in message.tags %}border-indigo-200 bg-indigo-50 text-indigo-800
+    {% else %}border-slate-200 bg-white text-slate-700{% endif %}">
+    <span>{{ message }}</span>
+    <button type="button" data-dismiss-alert aria-label="Dismiss message" class="rounded-lg p-1 opacity-70 hover:opacity-100">
+      <i data-lucide="x" class="h-4 w-4"></i>
+    </button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}

@@ -1,10 +1,43 @@
-<aside class="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-slate-200 bg-white p-5 lg:block">
-  <a href="{% url 'dashboard' %}" class="flex items-center gap-3 px-2 text-lg font-bold"><span class="grid h-9 w-9 place-items-center rounded-xl bg-indigo-600 text-white">E</span>EventSlot</a>
-  <nav class="mt-8 space-y-1">
-    <a href="{% url 'dashboard' %}" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-slate-100"><i data-lucide="layout-dashboard" class="h-4 w-4"></i>Dashboard</a>
-    <a href="{% url 'event_list' %}" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-slate-100"><i data-lucide="calendar-days" class="h-4 w-4"></i>My Events</a>
-    <a href="{% url 'event_create' %}" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-slate-100"><i data-lucide="plus-circle" class="h-4 w-4"></i>Create Event</a>
-    <a href="{% url 'participants' %}" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-slate-100"><i data-lucide="users" class="h-4 w-4"></i>Participants</a>
+<div id="sidebarBackdrop" class="fixed inset-0 z-30 hidden bg-slate-950/40 backdrop-blur-xs lg:hidden"></div>
+<aside id="adminSidebar" class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col border-r border-slate-200 bg-white p-5 transition-transform duration-200 lg:translate-x-0 no-print">
+  <div class="flex items-center justify-between">
+    <a href="{% url 'dashboard' %}" class="flex items-center gap-3 px-1 text-lg font-bold tracking-tight">
+      <span class="grid h-9 w-9 place-items-center rounded-xl bg-indigo-600 text-white shadow-sm">E</span>
+      EventSlot
+    </a>
+    <button type="button" id="closeSidebarBtn" aria-label="Close menu" class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 lg:hidden">
+      <i data-lucide="x" class="h-5 w-5"></i>
+    </button>
+  </div>
+
+  <nav class="mt-8 flex-1 space-y-1">
+    <a href="{% url 'dashboard' %}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {% if request.resolver_match.url_name == 'dashboard' %}bg-indigo-50 text-indigo-700 font-semibold{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
+      <i data-lucide="layout-dashboard" class="h-4 w-4"></i>Dashboard
+    </a>
+    <a href="{% url 'event_list' %}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {% if request.resolver_match.url_name in 'event_list event_detail event_edit' %}bg-indigo-50 text-indigo-700 font-semibold{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
+      <i data-lucide="calendar-days" class="h-4 w-4"></i>My Events
+    </a>
+    <a href="{% url 'event_create' %}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {% if request.resolver_match.url_name == 'event_create' %}bg-indigo-50 text-indigo-700 font-semibold{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
+      <i data-lucide="plus-circle" class="h-4 w-4"></i>Create Event
+    </a>
+    <a href="{% url 'participants' %}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {% if request.resolver_match.url_name == 'participants' %}bg-indigo-50 text-indigo-700 font-semibold{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
+      <i data-lucide="users" class="h-4 w-4"></i>Participants
+    </a>
+    <a href="{% url 'account_settings' %}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {% if request.resolver_match.url_name == 'account_settings' %}bg-indigo-50 text-indigo-700 font-semibold{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
+      <i data-lucide="settings" class="h-4 w-4"></i>Account
+    </a>
   </nav>
-  <a href="{% url 'accounts_logout' %}" class="absolute bottom-5 left-5 right-5 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100"><i data-lucide="log-out" class="h-4 w-4"></i>Logout</a>
+
+  <div class="border-t border-slate-100 pt-4">
+    <div class="mb-3 px-2">
+      <p class="truncate text-xs font-semibold text-slate-900">{{ request.user.get_full_name|default:request.user.username }}</p>
+      <p class="truncate text-xs text-slate-500">{{ request.user.email|default:"Organizer" }}</p>
+    </div>
+    <form method="post" action="{% url 'accounts_logout' %}">
+      {% csrf_token %}
+      <button type="submit" class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-red-50 hover:text-red-700">
+        <i data-lucide="log-out" class="h-4 w-4"></i>Sign out
+      </button>
+    </form>
+  </div>
 </aside>

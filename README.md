@@ -1,44 +1,73 @@
 # EventSlot
 
-EventSlot is a Django and Tailwind CSS number-slot registration platform.
+EventSlot is a production-ready Django & PostgreSQL event slot-number registration platform.
 
-## Local development
+## Features
+
+- **Concurrent-safe slot reservations**: Uses PostgreSQL row-level locking (`FOR UPDATE` and `FOR UPDATE SKIP LOCKED`) with partial unique constraints to prevent double-booking.
+- **Flexible allocation modes**: Manual number selection, automatic next-available assignment, or both, plus duplicate-email protection per event.
+- **Organizer console**: Responsive dashboard with live slot map, walk-in registration desk, quick status transitions, QR code poster export (`SVG`), CSV export (with formula-injection protection), and cancellation audit trail.
+- **Participant self-service**: Real-time availability polling, slot search/filtering, confirmation pass with QR verification, `.ics` calendar download, and pass lookup by reference + email.
+- **Production hardening**: `python-dotenv` + `dj-database-url` Postgres pooling & SSL support, WhiteNoise compressed static assets, atomic rate limiting, proxy-aware IP & HTTPS headers, structured logging, and `/health/` readiness probe.
+
+## Local Setup
+
+### 1. Activate the virtual environment & install dependencies
+
+On Windows (PowerShell):
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+On macOS/Linux:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env
+```
+
+### 2. Configure `.env` for PostgreSQL
+
+Edit `.env` (created from `.env.example`) and fill in your PostgreSQL connection string (`DATABASE_URL` or `POSTGRES_*`), `SECRET_KEY`, `ALLOWED_HOSTS`, and SMTP credentials:
+
+```env
+DATABASE_URL=postgresql://YOUR_PG_USER:YOUR_PG_PASSWORD@localhost:5432/eventslot
+```
+
+### 3. Migrate, collect static files, and start
+
+```bash
 python manage.py migrate
 python manage.py createsuperuser
+python manage.py collectstatic --noinput
 python manage.py runserver
 ```
 
-Open `http://127.0.0.1:8000/login/` for the admin dashboard. SQLite is used when `DATABASE_URL` is unset.
+- Organizer login: `http://127.0.0.1:8000/login/`
+- Participant pass lookup: `http://127.0.0.1:8000/lookup/`
+- Health check: `http://127.0.0.1:8000/health/`
 
-## Production database
+## Production Deployment
 
-Set `DATABASE_URL` to a PostgreSQL URL. PostgreSQL provides the row-level locking required for reliable concurrent reservations. On SQLite, locking guarantees are weaker but the application remains suitable for local development.
-
-Required environment variables:
-
-- `SECRET_KEY`
-- `ALLOWED_HOSTS`
-- `DATABASE_URL`
-- `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`
-- `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL`
-
-## Deployment on Render
-
-The included `render.yaml` defines a Python web service and PostgreSQL database. Render runs migrations and static collection during the build.
+- **Render**: Use the included `render.yaml` (runs `collectstatic` + `migrate` and boots `gunicorn` with `/health/` health checks).
+- **Docker**: Build and run via the included `Dockerfile`:
 
 ```bash
-gunicorn eventslot.wsgi:application
+docker build -t eventslot .
+docker run --env-file .env -p 8000:8000 eventslot
 ```
 
-Configure HTTPS-related settings and SMTP credentials in the Render environment.
+- **Deployment check**:
 
-## Tests
+```bash
+python manage.py check --deploy
+```
+
+## Running Tests
 
 ```bash
 python manage.py test
