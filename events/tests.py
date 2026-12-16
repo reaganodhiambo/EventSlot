@@ -8,7 +8,7 @@ from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
@@ -38,6 +38,40 @@ class EventSlotWorkflowTests(TestCase):
             status=Event.Status.OPEN,
         )
         self.event.generate_slots()
+
+    def test_public_directory_lists_published_events_and_searches_by_name_or_link(self):
+        draft = Event.objects.create(
+            organizer=self.user,
+            title='Private Draft Listing Test',
+            event_date=timezone.now() + timedelta(days=8),
+            venue='Private Room',
+            total_slots=1,
+            starting_number=1,
+            ending_number=1,
+            registration_opening=timezone.now(),
+            registration_deadline=timezone.now() + timedelta(days=2),
+            status=Event.Status.DRAFT,
+        )
+        response = self.client.get(reverse('public_event_list'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.event.title)
+        self.assertNotContains(response, draft.title)
+
+        by_name = self.client.get(reverse('public_event_list'), {'q': 'community event'})
+        self.assertContains(by_name, self.event.title)
+        self.assertNotContains(by_name, draft.title)
+
+        by_public_link = self.client.get(reverse('public_event_list'), {'q': self.event.public_token})
+        self.assertContains(by_public_link, self.event.title)
+
+    @override_settings(DEBUG=False)
+    def test_missing_event_returns_branded_404_with_directory_link(self):
+        response = self.client.get(reverse('public_event', args=['unavailable-event-token']))
+
+        self.assertEqual(response.status_code, 404)
+        self.assertTemplateUsed(response, '404.html')
+        self.assertContains(response, 'Browse public events', status_code=404)
+        self.assertContains(response, reverse('public_event_list'), status_code=404)
 
     def test_public_page_and_manual_reservation(self):
         response = self.client.get(reverse('public_event', args=[self.event.public_token]))

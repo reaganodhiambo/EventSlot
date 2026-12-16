@@ -32,11 +32,13 @@ pip install -r requirements.txt
 
 ### 2. Configure `.env` for PostgreSQL
 
-Edit `.env` (created from `.env.example`) and fill in your PostgreSQL connection string (`DATABASE_URL` or `POSTGRES_*`), `SECRET_KEY`, `ALLOWED_HOSTS`, and SMTP credentials:
+Edit `.env` (created from `.env.example`) and fill in your PostgreSQL connection string (`DATABASE_URL` or `POSTGRES_*`), `SECRET_KEY`, `ALLOWED_HOSTS`, and SMTP credentials. For cPanel mail, create a mailbox under **Email Accounts**, then copy the SMTP hostname and secure settings from **Connect Devices**. Use the complete mailbox address as `EMAIL_HOST_USER` and its mailbox password as `EMAIL_HOST_PASSWORD`. Common configurations are port `465` with `EMAIL_USE_SSL=True` and `EMAIL_USE_TLS=False`, or port `587` with `EMAIL_USE_TLS=True` and `EMAIL_USE_SSL=False`. The sender address should be that mailbox or another address authorized by your provider. Webmail is the browser-based inbox; the application sends mail through that mailbox's SMTP service.
 
 ```env
 DATABASE_URL=postgresql://YOUR_PG_USER:YOUR_PG_PASSWORD@localhost:5432/eventslot
 ```
+
+The public event directory is available at `/` and supports searching by event name, venue, or public event link. Unavailable URLs return a branded 404 page with a link back to the directory. Organizer tools remain available at `/dashboard/`.
 
 ### 3. Migrate, collect static files, and start
 

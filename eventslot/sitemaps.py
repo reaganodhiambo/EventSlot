@@ -13,7 +13,7 @@ class StaticViewSitemap(Sitemap):
     changefreq = 'monthly'
 
     def items(self):
-        return ['lookup_registration']
+        return ['public_event_list', 'lookup_registration']
 
     def location(self, item):
         return reverse(item)

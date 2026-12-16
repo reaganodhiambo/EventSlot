@@ -34,13 +34,14 @@ class RegistrationProductionTests(TestCase):
         )
         self.event.sync_slots()
 
-    def test_contact_page_includes_sitewide_developer_footer(self):
+    def test_contact_page_is_reachable_from_public_navigation(self):
         response = self.client.get(reverse('contact_page'))
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Contact EventSlot')
         self.assertContains(response, 'href="https://syntaxhublabs.com"')
-        self.assertContains(response, reverse('contact_page'))
+        self.assertContains(response, reverse('public_event_list'))
+        self.assertNotContains(response, f'href="{reverse("contact_page")}"')
 
     def test_allocation_mode_enforcement(self):
         self.event.allocation_mode = Event.AllocationMode.MANUAL

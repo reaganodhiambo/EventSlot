@@ -6,11 +6,14 @@
 <main class="min-h-screen bg-slate-50">
   <header class="border-b border-slate-200 bg-white">
     <div class="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
-      <a href="{% url 'lookup_registration' %}" class="flex items-center gap-2.5 font-bold">
+      <a href="{% url 'public_event_list' %}" class="flex items-center gap-2.5 font-bold">
         <span class="grid h-9 w-9 place-items-center rounded-xl bg-indigo-600 text-white">E</span>
         EventSlot
       </a>
-      <a href="{% url 'lookup_registration' %}" class="text-sm font-semibold text-slate-600 hover:text-indigo-600">Find my pass</a>
+      <nav class="flex items-center gap-4 text-sm font-semibold text-slate-600">
+        <a href="{% url 'public_event_list' %}" class="hover:text-indigo-600">Browse events</a>
+        <a href="{% url 'lookup_registration' %}" class="hover:text-indigo-600">Find my pass</a>
+      </nav>
     </div>
   </header>
 

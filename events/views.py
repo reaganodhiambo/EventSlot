@@ -24,6 +24,29 @@ from .models import Event, Slot
 logger = logging.getLogger(__name__)
 
 
+@require_GET
+def public_event_list(request):
+    events = Event.objects.exclude(status=Event.Status.DRAFT).order_by('event_date')
+    search = request.GET.get('q', '').strip()
+    if search:
+        events = events.filter(
+            Q(title__icontains=search)
+            | Q(venue__icontains=search)
+            | Q(public_token__iexact=search)
+        )
+
+    paginator = Paginator(events, 12)
+    page = paginator.get_page(request.GET.get('page'))
+    query_params = request.GET.copy()
+    query_params.pop('page', None)
+
+    return render(request, 'events/public_event_list.html', {
+        'page': page,
+        'events': page.object_list,
+        'query_string': query_params.urlencode(),
+    })
+
+
 @login_required
 def dashboard(request):
     events = Event.objects.filter(organizer=request.user).annotate(

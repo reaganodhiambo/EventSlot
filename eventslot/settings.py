@@ -253,6 +253,8 @@ EMAIL_USE_TLS = _env_bool('EMAIL_USE_TLS', True)
 EMAIL_USE_SSL = _env_bool('EMAIL_USE_SSL', False)
 EMAIL_TIMEOUT = _env_int('EMAIL_TIMEOUT', 10)
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'EventSlot <no-reply@eventslot.local>').strip()
+if EMAIL_USE_TLS and EMAIL_USE_SSL:
+    raise ImproperlyConfigured('Set only one of EMAIL_USE_TLS or EMAIL_USE_SSL to True.')
 
 
 # Security & Reverse Proxy

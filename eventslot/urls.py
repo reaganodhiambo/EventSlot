@@ -16,3 +16,5 @@ urlpatterns = [
     path('', include('events.urls')),
     path('', include('registrations.urls')),
 ]
+
+handler404 = 'eventslot.views.page_not_found'

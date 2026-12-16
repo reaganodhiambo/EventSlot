@@ -3,12 +3,17 @@
 import logging
 from django.db import connections
 from django.db.utils import OperationalError
-from django.http import HttpResponse, JsonResponse
+from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.shortcuts import render
 from django.urls import reverse
 from django.views.decorators.cache import cache_control, never_cache
 from django.views.decorators.http import require_GET
 
 logger = logging.getLogger(__name__)
+
+
+def page_not_found(request: HttpRequest, exception: Exception):
+    return render(request, '404.html', status=404)
 
 
 @require_GET

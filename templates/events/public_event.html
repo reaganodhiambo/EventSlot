@@ -29,11 +29,13 @@
 
   <header class="border-b border-slate-200 bg-white">
     <div class="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
-      <div class="flex items-center gap-2.5 font-bold">
+      <a href="{% url 'public_event_list' %}" class="flex items-center gap-2.5 font-bold">
         <span class="grid h-9 w-9 place-items-center rounded-xl bg-indigo-600 text-white">E</span>
         EventSlot
-      </div>
+      </a>
       <div class="flex items-center gap-3">
+        <a href="{% url 'public_event_list' %}" class="hidden text-xs font-semibold text-slate-600 hover:text-indigo-600 sm:inline">Browse events</a>
+        <a href="{% url 'contact_page' %}" class="hidden text-xs font-semibold text-slate-600 hover:text-indigo-600 sm:inline">Contact</a>
         <a href="{% url 'lookup_registration' %}" class="text-xs font-semibold text-slate-600 hover:text-indigo-600 sm:text-sm">Find my pass</a>
         <span id="eventStatusBadge" class="rounded-full px-3 py-1 text-xs font-semibold {% if is_registration_open %}bg-emerald-50 text-emerald-700{% else %}bg-slate-100 text-slate-600{% endif %}">
           {{ event.get_status_display }}
