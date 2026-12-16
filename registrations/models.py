@@ -20,16 +20,10 @@ class Registration(models.Model):
 
     class Meta:
         ordering = ['-registered_at']
-        constraints = [
-            models.UniqueConstraint(
-                fields=['slot'],
-                condition=models.Q(registration_status='confirmed'),
-                name='one_confirmed_registration_per_slot',
-            )
-        ]
         indexes = [
             models.Index(fields=['full_name', 'email']),
             models.Index(fields=['event', 'registration_status', 'email']),
+            models.Index(fields=['slot', 'registration_status']),
         ]
 
     def save(self, *args, **kwargs):

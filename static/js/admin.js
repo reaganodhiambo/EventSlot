@@ -130,12 +130,96 @@
     });
   }
 
+  // Slot inspector modal for shared/multi-person slots
+  const slotInspectorModal = document.getElementById('slotInspectorModal');
+  const slotInspectorTitle = document.getElementById('slotInspectorTitle');
+  const slotInspectorList = document.getElementById('slotInspectorList');
+  const slotInspectorAssignBtn = document.getElementById('slotInspectorAssignBtn');
+  const closeSlotInspectorBtn = document.getElementById('closeSlotInspectorModal');
+  const assignmentsEl = document.getElementById('slotAssignmentsData');
+  let slotAssignments = {};
+  if (assignmentsEl) {
+    try {
+      slotAssignments = JSON.parse(assignmentsEl.textContent || '{}');
+    } catch (_e) {
+      slotAssignments = {};
+    }
+  }
+  let inspectedSlotNumber = '';
+
+  function hideSlotInspectorModal() {
+    if (!slotInspectorModal) return;
+    slotInspectorModal.classList.add('hidden');
+    slotInspectorModal.classList.remove('flex');
+  }
+
+  window.openSlotInspector = function (slotNumber) {
+    if (!slotInspectorModal || !slotInspectorList) return;
+    inspectedSlotNumber = String(slotNumber);
+    const assignees = slotAssignments[inspectedSlotNumber] || [];
+    if (slotInspectorTitle) {
+      slotInspectorTitle.textContent = `Slot #${inspectedSlotNumber} (${assignees.length} assigned)`;
+    }
+    slotInspectorList.innerHTML = '';
+    if (!assignees.length) {
+      const empty = document.createElement('p');
+      empty.className = 'text-sm text-slate-500';
+      empty.textContent = 'No active assignments on this slot.';
+      slotInspectorList.appendChild(empty);
+    } else {
+      assignees.forEach((person) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3';
+
+        const info = document.createElement('div');
+        info.className = 'min-w-0';
+        const nameEl = document.createElement('p');
+        nameEl.className = 'truncate text-sm font-semibold text-slate-900';
+        nameEl.textContent = person.name;
+        const emailEl = document.createElement('p');
+        emailEl.className = 'truncate text-xs text-slate-500';
+        emailEl.textContent = `${person.email} · ${person.phone}`;
+        info.appendChild(nameEl);
+        info.appendChild(emailEl);
+
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'shrink-0 rounded-lg border border-red-200 bg-white px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-50';
+        cancelBtn.textContent = 'Cancel';
+        cancelBtn.addEventListener('click', () => {
+          hideSlotInspectorModal();
+          window.openCancelModal(person.cancel_url, person.name, inspectedSlotNumber);
+        });
+
+        row.appendChild(info);
+        row.appendChild(cancelBtn);
+        slotInspectorList.appendChild(row);
+      });
+    }
+    slotInspectorModal.classList.remove('hidden');
+    slotInspectorModal.classList.add('flex');
+  };
+
+  if (slotInspectorAssignBtn) {
+    slotInspectorAssignBtn.addEventListener('click', () => {
+      hideSlotInspectorModal();
+      window.openWalkinModal(inspectedSlotNumber);
+    });
+  }
+  if (closeSlotInspectorBtn) closeSlotInspectorBtn.addEventListener('click', hideSlotInspectorModal);
+  if (slotInspectorModal) {
+    slotInspectorModal.addEventListener('click', (e) => {
+      if (e.target === slotInspectorModal) hideSlotInspectorModal();
+    });
+  }
+
   // Escape closes open modals and sidebar
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       setSidebarOpen(false);
       hideCancelModal();
       hideWalkinModal();
+      hideSlotInspectorModal();
       hideQrModal();
     }
   });

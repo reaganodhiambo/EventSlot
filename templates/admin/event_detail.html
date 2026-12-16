@@ -79,7 +79,7 @@
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="font-semibold">Live Slot Map</h2>
-          <p class="text-xs text-slate-500">Click any green slot to assign a walk-in participant, or click a taken slot to inspect details.</p>
+          <p class="text-xs text-slate-500">Click any green slot to assign a participant, or click a taken slot to view assignees or add more people to the same number.</p>
         </div>
         <div class="flex items-center gap-2">
           <button type="button" id="openWalkinBtn" class="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800">
@@ -103,12 +103,16 @@
           {{ slot.number }}
         </button>
         {% else %}
-        <button type="button" {% if slot.active_registration %}onclick="openCancelModal('{% url 'cancel_registration' slot.active_registration.id %}', '{{ slot.active_registration.full_name|escapejs }}', '{{ slot.number }}')" title="Slot #{{ slot.number }} — {{ slot.active_registration.full_name }} (click to cancel)"{% else %}disabled title="Slot #{{ slot.number }} — Taken"{% endif %} class="aspect-square rounded-lg border border-indigo-200 bg-indigo-50 text-xs font-bold text-indigo-700 transition hover:bg-indigo-100">
+        <button type="button" onclick="openSlotInspector('{{ slot.number }}')" title="Slot #{{ slot.number }} — {{ slot.assigned_count }} assigned (click to inspect or add another)" class="relative aspect-square rounded-lg border border-indigo-200 bg-indigo-50 text-xs font-bold text-indigo-700 transition hover:bg-indigo-100">
           {{ slot.number }}
+          {% if slot.assigned_count > 1 %}
+          <span class="absolute -right-1 -top-1 rounded-full bg-indigo-600 px-1 text-[10px] font-bold leading-4 text-white">×{{ slot.assigned_count }}</span>
+          {% endif %}
         </button>
         {% endif %}
         {% endfor %}
       </div>
+      {{ slot_assignments|json_script:"slotAssignmentsData" }}
     </section>
 
     <section class="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white">
@@ -233,7 +237,11 @@
     </div>
     <form method="post" action="{% url 'event_register_participant' event.id %}" class="mt-5 space-y-4">
       {% csrf_token %}
-      <input type="hidden" name="slot_number" id="walkinSlotNumber">
+      <div>
+        <label for="walkinSlotNumber" class="mb-1.5 block text-sm font-semibold text-slate-700">Slot number (optional)</label>
+        <input type="number" name="slot_number" id="walkinSlotNumber" min="{{ event.starting_number }}" max="{{ event.ending_number }}" placeholder="Leave blank for next available" class="form-input">
+        <p class="mt-1 text-xs text-slate-500">Organizers can assign multiple participants to the same slot number.</p>
+      </div>
       <div>
         <label class="mb-1.5 block text-sm font-semibold text-slate-700">Full name</label>
         {{ walkin_form.full_name }}
@@ -254,6 +262,23 @@
         Reserve Slot
       </button>
     </form>
+  </div>
+</div>
+
+<!-- Slot Inspector Modal -->
+<div id="slotInspectorModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 p-4" role="dialog" aria-modal="true">
+  <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+    <div class="flex items-start justify-between">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">Slot Assignments</p>
+        <h3 id="slotInspectorTitle" class="mt-1 text-xl font-bold">Slot #</h3>
+      </div>
+      <button type="button" id="closeSlotInspectorModal" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100">✕</button>
+    </div>
+    <div id="slotInspectorList" class="mt-4 max-h-64 space-y-2.5 overflow-y-auto"></div>
+    <button type="button" id="slotInspectorAssignBtn" class="mt-5 w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">
+      Assign Another Person to This Slot
+    </button>
   </div>
 </div>
 

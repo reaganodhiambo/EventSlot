@@ -1,3 +1,4 @@
+from collections import defaultdict
 import io
 import logging
 
@@ -141,13 +142,28 @@ def event_detail(request, event_id):
     available_slots = event.slots.filter(status=Slot.Status.AVAILABLE).count()
     taken_slots = event.total_slots - available_slots
 
-    confirmed_by_slot_id = {
-        reg.slot_id: reg
-        for reg in confirmed_qs
-    }
+    confirmed_by_slot_id = defaultdict(list)
+    for reg in confirmed_qs:
+        confirmed_by_slot_id[reg.slot_id].append(reg)
+
     slots = list(event.slots.order_by('number'))
+    slot_assignments = {}
     for slot in slots:
-        slot.active_registration = confirmed_by_slot_id.get(slot.id)
+        assignees = confirmed_by_slot_id.get(slot.id, [])
+        slot.active_registrations = assignees
+        slot.assigned_count = len(assignees)
+        if assignees:
+            slot_assignments[str(slot.number)] = [
+                {
+                    'id': reg.id,
+                    'name': reg.full_name,
+                    'email': reg.email,
+                    'phone': reg.phone_number,
+                    'reference': reg.registration_reference,
+                    'cancel_url': reverse('cancel_registration', args=[reg.id]),
+                }
+                for reg in assignees
+            ]
 
     search = request.GET.get('q', '').strip()
     status_filter = request.GET.get('status', '').strip()
@@ -179,6 +195,7 @@ def event_detail(request, event_id):
         'taken_slots': taken_slots,
         'fill_percent': round((taken_slots / event.total_slots) * 100) if event.total_slots else 0,
         'slots': slots,
+        'slot_assignments': slot_assignments,
         'public_url': public_url,
         'walkin_form': RegistrationForm(),
         'status_choices': Event.Status.choices,
@@ -271,6 +288,7 @@ def event_register_participant(request, event_id):
             slot_number=form.cleaned_data.get('slot_number'),
             bypass_window=True,
             allow_any_mode=True,
+            allow_shared_slot=True,
         )
     except ReservationError as exc:
         messages.error(request, str(exc))

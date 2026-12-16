@@ -18,8 +18,19 @@ def _lock_slots_queryset(queryset, skip_locked=False):
 
 
 @transaction.atomic
-def reserve_slot(event, participant, slot_number=None, bypass_window=False, allow_any_mode=False):
-    """Atomically reserve a specific or next-available slot for an event."""
+def reserve_slot(
+    event,
+    participant,
+    slot_number=None,
+    bypass_window=False,
+    allow_any_mode=False,
+    allow_shared_slot=False,
+):
+    """Atomically reserve a specific or next-available slot for an event.
+
+    When allow_shared_slot=True (organizer-reserved), a specific slot number may
+    be assigned to multiple confirmed participants (2, 3, or more).
+    """
     event = Event.objects.get(pk=event.pk)
 
     if bypass_window:
@@ -56,10 +67,15 @@ def reserve_slot(event, participant, slot_number=None, bypass_window=False, allo
         ).first()
         if not slot:
             raise ReservationError('This number is not available for this event.')
-        if slot.status == Slot.Status.TAKEN:
-            raise ReservationError(
-                'Sorry, this number has just been reserved. Please select another available number.'
-            )
+        if not allow_shared_slot:
+            has_confirmed = Registration.objects.filter(
+                slot=slot,
+                registration_status=Registration.Status.CONFIRMED,
+            ).exists()
+            if slot.status == Slot.Status.TAKEN or has_confirmed:
+                raise ReservationError(
+                    'Sorry, this number has just been reserved. Please select another available number.'
+                )
     else:
         slot = _lock_slots_queryset(
             Slot.objects.filter(event=event, status=Slot.Status.AVAILABLE).order_by('number'),
@@ -78,8 +94,9 @@ def reserve_slot(event, participant, slot_number=None, bypass_window=False, allo
             phone_number=participant['phone_number'].strip(),
             email=normalized_email,
         )
-        slot.status = Slot.Status.TAKEN
-        slot.save(update_fields=['status'])
+        if slot.status != Slot.Status.TAKEN:
+            slot.status = Slot.Status.TAKEN
+            slot.save(update_fields=['status'])
         return registration
     except IntegrityError as exc:
         raise ReservationError(
@@ -89,7 +106,7 @@ def reserve_slot(event, participant, slot_number=None, bypass_window=False, allo
 
 @transaction.atomic
 def cancel_registration_service(registration_id, organizer, reason=''):
-    """Atomically cancel a confirmed registration, release its slot, and record an audit log."""
+    """Atomically cancel a confirmed registration, release its slot if no other active bookings remain, and log audit."""
     qs = Registration.objects.select_related('event', 'slot').filter(
         id=registration_id,
         event__organizer=organizer,
@@ -106,8 +123,14 @@ def cancel_registration_service(registration_id, organizer, reason=''):
     registration.save(update_fields=['registration_status', 'cancelled_at'])
 
     slot = _lock_slots_queryset(Slot.objects.filter(id=registration.slot_id)).get()
-    slot.status = Slot.Status.AVAILABLE
-    slot.save(update_fields=['status'])
+    still_occupied = Registration.objects.filter(
+        slot=slot,
+        registration_status=Registration.Status.CONFIRMED,
+    ).exists()
+    new_status = Slot.Status.TAKEN if still_occupied else Slot.Status.AVAILABLE
+    if slot.status != new_status:
+        slot.status = new_status
+        slot.save(update_fields=['status'])
 
     CancellationAudit.objects.create(
         registration=registration,
