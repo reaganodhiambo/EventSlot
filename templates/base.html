@@ -21,7 +21,7 @@
 </head>
 <body class="bg-slate-50 text-slate-900 antialiased">
   {% block body %}{% endblock %}
-  <footer class="border-t border-slate-200 bg-white">
+  <footer class="border-t border-slate-200 bg-white {% if request.resolver_match.url_name in 'dashboard event_list event_create event_detail event_edit event_status_update event_delete event_register_participant participants participants_export account_settings' %}lg:ml-64{% endif %}">
     <div class="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-5 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
       <p>Developed by <a href="https://syntaxhublabs.com" target="_blank" rel="noopener noreferrer" class="font-semibold text-slate-700 hover:text-indigo-600">syntaxhublabs.com</a></p>
     </div>

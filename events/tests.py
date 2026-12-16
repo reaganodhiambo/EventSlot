@@ -76,6 +76,10 @@ class EventSlotWorkflowTests(TestCase):
     def test_public_page_and_manual_reservation(self):
         response = self.client.get(reverse('public_event', args=[self.event.public_token]))
         self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        self.assertLess(html.index('About this event'), html.index('When and where'))
+        self.assertLess(html.index('When and where'), html.index('Available numbers'))
+        self.assertLess(html.index('Available numbers'), html.index('Reserve Your Spot</h2>'))
         response = self.client.post(reverse('register_slot', args=[self.event.public_token]), {
             'full_name': 'Test Person',
             'phone_number': '+123456789',
@@ -221,7 +225,9 @@ class EventSlotWorkflowTests(TestCase):
 
         self.client.force_login(self.user)
         # Dashboard & list
-        self.assertEqual(self.client.get(reverse('dashboard')).status_code, 200)
+        dashboard_response = self.client.get(reverse('dashboard'))
+        self.assertEqual(dashboard_response.status_code, 200)
+        self.assertRegex(dashboard_response.content.decode(), r'<footer[^>]*lg:ml-64')
         self.assertEqual(self.client.get(reverse('event_list')).status_code, 200)
 
         # QR SVG endpoint
